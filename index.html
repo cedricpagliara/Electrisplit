@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ElectriSplit">
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="manifest.json">
+<title>ElectriSplit</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #f0f4f8;
+    --surface: #ffffff;
+    --surface2: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --text2: #475569;
+    --text3: #94a3b8;
+    --haut: #0ea5e9;
+    --haut-light: #e0f2fe;
+    --bas: #f97316;
+    --bas-light: #fff7ed;
+    --voiture: #8b5cf6;
+    --voiture-light: #ede9fe;
+    --eco: #10b981;
+    --eco-light: #d1fae5;
+    --danger: #ef4444;
+    --warn: #f59e0b;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.05);
+    --radius: 14px;
+    --radius-sm: 8px;
+    --nav-h: 68px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: var(--nav-h);
+    overscroll-behavior: none;
+  }
+
+  /* ── NAV ── */
+  .nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    height: var(--nav-h);
+    z-index: 100;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .nav-btn {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 4px; border: none; background: none;
+    cursor: pointer; padding: 8px 4px;
+    color: var(--text3); font-size: 11px; font-weight: 500;
+    transition: color .2s;
+  }
+  .nav-btn svg { width: 22px; height: 22px; stroke-width: 1.8; }
+  .nav-btn.active { color: var(--haut); }
+  .nav-btn.active .nav-icon { background: var(--haut-light); border-radius: 10px; }
+  .nav-icon { padding: 4px 12px; border-radius: 10px; }
+
+  /* ── SCREENS ── */
+  .screen { display: none; padding: 0 0 16px; }
+  .screen.active { display: block; }
+
+  /* ── HEADER ── */
+  .top-header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%);
+    color: white; padding: 24px 20px 20px;
+    position: sticky; top: 0; z-index: 50;
+  }
+  .top-header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+  .top-header p { font-size: 13px; opacity: .7; margin-top: 2px; }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+    margin: 12px 16px 0;
+  }
+  .card-title {
+    font-size: 12px; font-weight: 600; letter-spacing: .5px;
+    text-transform: uppercase; color: var(--text3);
+    margin-bottom: 12px;
+  }
+  .card-row { display: flex; justify-content: space-between; align-items: center; }
+
+  /* ── KPI TILES ── */
+  .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 16px 0; }
+  .kpi {
+    background: var(--surface); border-radius: var(--radius);
+    padding: 14px; box-shadow: var(--shadow);
+  }
+  .kpi-label { font-size: 11px; color: var(--text3); font-weight: 500; margin-bottom: 6px; }
+  .kpi-value { font-size: 22px; font-weight: 700; letter-spacing: -1px; line-height: 1; }
+  .kpi-sub { font-size: 12px; color: var(--text3); margin-top: 3px; }
+  .kpi.haut .kpi-value { color: var(--haut); }
+  .kpi.bas .kpi-value { color: var(--bas); }
+  .kpi.voiture .kpi-value { color: var(--voiture); }
+  .kpi.total .kpi-value { color: var(--text); }
+
+  /* ── PROGRESS BAR ── */
+  .progress-wrap { margin-top: 8px; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  .progress-track { height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 4px; transition: width .5s ease; }
+
+  /* ── FORM ── */
+  .form-section { margin: 0 16px 0; }
+  .form-section + .form-section { margin-top: 4px; }
+  .section-header {
+    font-size: 13px; font-weight: 600; color: var(--text2);
+    padding: 14px 0 8px; display: flex; align-items: center; gap: 8px;
+  }
+  .section-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .section-dot.haut { background: var(--haut); }
+  .section-dot.bas { background: var(--bas); }
+  .section-dot.voiture { background: var(--voiture); }
+  .section-dot.general { background: var(--text2); }
+
+  .field-group {
+    background: var(--surface); border-radius: var(--radius);
+    overflow: hidden; box-shadow: var(--shadow);
+  }
+  .field {
+    display: flex; align-items: center;
+    padding: 13px 16px; border-bottom: 1px solid var(--border);
+  }
+  .field:last-child { border-bottom: none; }
+  .field label {
+    font-size: 14px; color: var(--text); flex: 1; font-weight: 500;
+  }
+  .field-badge {
+    font-size: 11px; padding: 2px 7px; border-radius: 10px;
+    font-weight: 600; margin-right: 8px;
+  }
+  .hp-badge { background: #fef3c7; color: #92400e; }
+  .hc-badge { background: #dbeafe; color: #1e40af; }
+  .field input[type="number"], .field input[type="date"], .field input[type="text"] {
+    width: 130px; text-align: right;
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 7px 10px; font-size: 15px; font-weight: 600;
+    background: var(--surface2); color: var(--text);
+    -webkit-appearance: none;
+  }
+  .field input:focus { outline: none; border-color: var(--haut); background: white; }
+  .field select {
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 7px 10px; font-size: 14px; background: var(--surface2);
+    color: var(--text); -webkit-appearance: none; width: 160px;
+  }
+
+  /* ── BUTTONS ── */
+  .btn-primary {
+    display: block; width: calc(100% - 32px); margin: 16px 16px 0;
+    background: linear-gradient(135deg, #0ea5e9, #0284c7);
+    color: white; border: none; border-radius: var(--radius);
+    padding: 16px; font-size: 16px; font-weight: 600;
+    cursor: pointer; box-shadow: 0 4px 12px rgba(14,165,233,.35);
+    transition: transform .15s, box-shadow .15s;
+  }
+  .btn-primary:active { transform: scale(.98); box-shadow: 0 2px 6px rgba(14,165,233,.3); }
+  .btn-secondary {
+    background: var(--surface2); color: var(--text2);
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 10px 16px; font-size: 14px; font-weight: 500;
+    cursor: pointer; transition: background .15s;
+  }
+  .btn-secondary:active { background: var(--border); }
+  .btn-danger {
+    background: #fee2e2; color: var(--danger);
+    border: none; border-radius: var(--radius-sm);
+    padding: 8px 14px; font-size: 13px; cursor: pointer;
+  }
+  .btn-icon {
+    background: none; border: none; cursor: pointer;
+    color: var(--text3); padding: 6px;
+  }
+
+  /* ── HISTORY ── */
+  .hist-item {
+    background: var(--surface); border-radius: var(--radius);
+    margin: 10px 16px 0; box-shadow: var(--shadow); overflow: hidden;
+  }
+  .hist-header {
+    padding: 14px 16px; display: flex; justify-content: space-between;
+    align-items: center; cursor: pointer; user-select: none;
+  }
+  .hist-date { font-size: 15px; font-weight: 700; }
+  .hist-total { font-size: 17px; font-weight: 700; color: var(--text); }
+  .hist-body { padding: 0 16px 14px; display: none; }
+  .hist-body.open { display: block; }
+  .hist-row { display: flex; justify-content: space-between; padding: 5px 0;
+    border-bottom: 1px solid var(--border); font-size: 14px; }
+  .hist-row:last-child { border-bottom: none; }
+  .hist-row span:first-child { color: var(--text2); }
+  .hist-row span:last-child { font-weight: 600; }
+  .badge-haut { color: var(--haut); }
+  .badge-bas { color: var(--bas); }
+  .badge-voiture { color: var(--voiture); }
+
+  /* ── ALERT ── */
+  .alert {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 12px 14px; border-radius: var(--radius-sm);
+    font-size: 13px; margin-top: 10px;
+  }
+  .alert-warn { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+  .alert-ok { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+  .alert-info { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+  .alert-danger { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+  .alert svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px; }
+
+  /* ── SETTINGS ── */
+  .settings-section { margin: 12px 16px 0; }
+  .settings-title { font-size: 12px; font-weight: 600; letter-spacing: .5px;
+    text-transform: uppercase; color: var(--text3); padding: 12px 4px 6px; }
+
+  /* ── RESULT DETAIL ── */
+  .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .result-tile {
+    border-radius: var(--radius-sm); padding: 12px;
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .result-tile.haut { background: var(--haut-light); }
+  .result-tile.bas { background: var(--bas-light); }
+  .result-tile.voiture { background: var(--voiture-light); }
+  .result-tile.eco { background: var(--eco-light); }
+  .result-tile-label { font-size: 11px; font-weight: 600; }
+  .result-tile.haut .result-tile-label { color: var(--haut); }
+  .result-tile.bas .result-tile-label { color: var(--bas); }
+  .result-tile.voiture .result-tile-label { color: var(--voiture); }
+  .result-tile.eco .result-tile-label { color: var(--eco); }
+  .result-tile-val { font-size: 20px; font-weight: 700; line-height: 1.1; }
+  .result-tile-sub { font-size: 12px; color: var(--text2); }
+
+  /* ── CHART ── */
+  .chart-wrap { position: relative; height: 200px; margin-top: 10px; }
+
+  /* ── EMPTY STATE ── */
+  .empty { text-align: center; padding: 48px 24px; color: var(--text3); }
+  .empty svg { width: 48px; height: 48px; margin-bottom: 12px; opacity: .5; }
+  .empty p { font-size: 15px; }
+  .empty small { font-size: 13px; display: block; margin-top: 6px; }
+
+  /* ── MODAL OVERLAY ── */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.4);
+    z-index: 200; display: flex; align-items: flex-end;
+    transition: opacity .2s;
+  }
+  .modal-overlay.hidden { display: none; }
+  .modal-sheet {
+    background: var(--surface); border-radius: 20px 20px 0 0;
+    width: 100%; padding: 20px 20px 32px; max-height: 80vh; overflow-y: auto;
+  }
+  .modal-title { font-size: 17px; font-weight: 700; margin-bottom: 16px; }
+  .modal-close { float: right; background: var(--bg); border: none; border-radius: 50%;
+    width: 28px; height: 28px; cursor: pointer; font-size: 16px; color: var(--text2); }
+
+  /* ── TOGGLE ── */
+  .toggle-wrap { display: flex; align-items: center; justify-content: space-between; padding: 13px 16px; }
+  .toggle { position: relative; width: 44px; height: 26px; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider {
+    position: absolute; inset: 0; background: var(--border);
+    border-radius: 13px; cursor: pointer; transition: .3s;
+  }
+  .toggle-slider:before {
+    content: ''; position: absolute;
+    width: 20px; height: 20px; left: 3px; bottom: 3px;
+    background: white; border-radius: 50%; transition: .3s;
+    box-shadow: 0 1px 3px rgba(0,0,0,.2);
+  }
+  .toggle input:checked + .toggle-slider { background: var(--haut); }
+  .toggle input:checked + .toggle-slider:before { transform: translateX(18px); }
+
+  /* ── TAB BAR for results ── */
+  .tab-row { display: flex; gap: 6px; margin-bottom: 12px; }
+  .tab-btn {
+    flex: 1; padding: 8px; border: 1px solid var(--border);
+    border-radius: var(--radius-sm); font-size: 13px; font-weight: 600;
+    background: var(--surface2); color: var(--text2); cursor: pointer;
+  }
+  .tab-btn.active { background: var(--haut); color: white; border-color: var(--haut); }
+
+  /* ── DIVIDER ── */
+  .divider { height: 1px; background: var(--border); margin: 8px 0; }
+
+  /* export CSV */
+  .fab {
+    position: fixed; bottom: calc(var(--nav-h) + 16px); right: 16px;
+    width: 52px; height: 52px; border-radius: 50%;
+    background: var(--haut); color: white; border: none;
+    box-shadow: 0 4px 12px rgba(14,165,233,.4);
+    font-size: 22px; cursor: pointer; z-index: 80;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* scroll */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════
+     ÉCRAN 1 : TABLEAU DE BORD
+═══════════════════════════════════════ -->
+<div id="screen-dashboard" class="screen active">
+  <div class="top-header">
+    <h1>⚡ ElectriSplit</h1>
+    <p id="dash-period">Aucun relevé saisi</p>
+  </div>
+  <div id="dash-empty" class="empty" style="margin-top:24px;">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+    <p>Bienvenue sur ElectriSplit</p>
+    <small>Commencez par saisir votre premier relevé<br>dans l'onglet «&nbsp;Relevé&nbsp;»</small>
+  </div>
+  <div id="dash-content" style="display:none;">
+    <!-- KPI row 1 -->
+    <div class="kpi-grid" id="kpi-row1">
+      <div class="kpi total">
+        <div class="kpi-label">Total consommé</div>
+        <div class="kpi-value" id="kpi-total-kwh">—</div>
+        <div class="kpi-sub">kWh ce mois</div>
+      </div>
+      <div class="kpi total">
+        <div class="kpi-label">Facture totale</div>
+        <div class="kpi-value" id="kpi-total-eur">—</div>
+        <div class="kpi-sub">€ TTC estimé</div>
+      </div>
+    </div>
+    <!-- KPI row 2 -->
+    <div class="kpi-grid">
+      <div class="kpi haut">
+        <div class="kpi-label">🔵 Logement Haut</div>
+        <div class="kpi-value" id="kpi-haut-eur">—</div>
+        <div class="kpi-sub" id="kpi-haut-kwh">— kWh</div>
+      </div>
+      <div class="kpi bas">
+        <div class="kpi-label">🟠 Logement Bas</div>
+        <div class="kpi-value" id="kpi-bas-eur">—</div>
+        <div class="kpi-sub" id="kpi-bas-kwh">— kWh</div>
+      </div>
+    </div>
+    <!-- voiture -->
+    <div class="kpi-grid" id="kpi-voiture-row" style="display:none;">
+      <div class="kpi voiture">
+        <div class="kpi-label">🚗 Voiture élec.</div>
+        <div class="kpi-value" id="kpi-voiture-kwh">—</div>
+        <div class="kpi-sub" id="kpi-voiture-eur">—</div>
+      </div>
+      <div class="kpi" style="--voiture:#10b981;">
+        <div class="kpi-label">🏠 Bas logement seul</div>
+        <div class="kpi-value" id="kpi-bas-only-kwh" style="color:var(--eco);">—</div>
+        <div class="kpi-sub" id="kpi-bas-only-eur">—</div>
+      </div>
+    </div>
+
+    <!-- Répartition -->
+    <div class="card">
+      <div class="card-title">Répartition consommation</div>
+      <div id="progress-haut" class="progress-wrap">
+        <div class="progress-label">
+          <span style="color:var(--haut);">Haut</span>
+          <span id="prog-haut-pct">—%</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="prog-haut-bar" style="background:var(--haut);width:0%"></div></div>
+      </div>
+      <div id="progress-bas" class="progress-wrap" style="margin-top:8px;">
+        <div class="progress-label">
+          <span style="color:var(--bas);">Bas</span>
+          <span id="prog-bas-pct">—%</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="prog-bas-bar" style="background:var(--bas);width:0%"></div></div>
+      </div>
+      <div id="progress-voiture-wrap" class="progress-wrap" style="margin-top:8px; display:none;">
+        <div class="progress-label">
+          <span style="color:var(--voiture);">Voiture (dans Bas)</span>
+          <span id="prog-voiture-pct">—%</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="prog-voiture-bar" style="background:var(--voiture);width:0%"></div></div>
+      </div>
+    </div>
+
+    <!-- Écart compteurs -->
+    <div class="card" id="ecart-card">
+      <div class="card-title">Contrôle de cohérence</div>
+      <div id="ecart-content"></div>
+    </div>
+
+    <!-- Graphique historique -->
+    <div class="card" id="chart-card" style="display:none;">
+      <div class="card-title">Historique des coûts</div>
+      <div class="chart-wrap">
+        <canvas id="histChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Dernier relevé -->
+    <div class="card">
+      <div class="card-title">Dernier relevé — Index compteurs</div>
+      <div id="last-index-table"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     ÉCRAN 2 : NOUVEAU RELEVÉ
+═══════════════════════════════════════ -->
+<div id="screen-releve" class="screen">
+  <div class="top-header">
+    <h1>Nouveau relevé</h1>
+    <p>Saisissez les index de vos compteurs</p>
+  </div>
+
+  <!-- Date -->
+  <div class="form-section">
+    <div class="section-header">
+      <div class="section-dot general"></div>
+      Date du relevé
+    </div>
+    <div class="field-group">
+      <div class="field">
+        <label>Date</label>
+        <input type="date" id="inp-date">
+      </div>
+    </div>
+  </div>
+
+  <!-- Compteur général -->
+  <div class="form-section">
+    <div class="section-header">
+      <div class="section-dot general"></div>
+      Compteur Général (Linky EDF)
+    </div>
+    <div class="field-group">
+      <div class="field">
+        <label>Index HP</label>
+        <span class="field-badge hp-badge">HP</span>
+        <input type="number" id="inp-gen-hp" placeholder="ex: 12345" step="1">
+      </div>
+      <div class="field">
+        <label>Index HC</label>
+        <span class="field-badge hc-badge">HC</span>
+        <input type="number" id="inp-gen-hc" placeholder="ex: 8765" step="1">
+      </div>
+    </div>
+  </div>
+
+  <!-- Logement Haut -->
+  <div class="form-section">
+    <div class="section-header">
+      <div class="section-dot haut"></div>
+      Sous-compteur Logement HAUT
+    </div>
+    <div class="field-group">
+      <div class="field">
+        <label>Index HP</label>
+        <span class="field-badge hp-badge">HP</span>
+        <input type="number" id="inp-haut-hp" placeholder="ex: 5432" step="1">
+      </div>
+      <div class="field">
+        <label>Index HC</label>
+        <span class="field-badge hc-badge">HC</span>
+        <input type="number" id="inp-haut-hc" placeholder="ex: 3210" step="1">
+      </div>
+    </div>
+  </div>
+
+  <!-- Logement Bas -->
+  <div class="form-section">
+    <div class="section-header">
+      <div class="section-dot bas"></div>
+      Sous-compteur Logement BAS
+    </div>
+    <div class="field-group">
+      <div class="field">
+        <label>Index HP</label>
+        <span class="field-badge hp-badge">HP</span>
+        <input type="number" id="inp-bas-hp" placeholder="ex: 5432" step="1">
+      </div>
+      <div class="field">
+        <label>Index HC</label>
+        <span class="field-badge hc-badge">HC</span>
+        <input type="number" id="inp-bas-hc" placeholder="ex: 3210" step="1">
+      </div>
+    </div>
+  </div>
+
+  <!-- Voiture électrique -->
+  <div class="form-section">
+    <div class="section-header">
+      <div class="section-dot voiture"></div>
+      Voiture électrique (optionnel)
+    </div>
+    <div class="field-group">
+      <div class="field toggle-wrap">
+        <label style="flex:1;">Activer le suivi voiture</label>
+        <label class="toggle">
+          <input type="checkbox" id="toggle-voiture" onchange="toggleVoiture()">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div id="voiture-fields" style="display:none;">
+        <div class="field">
+          <label style="font-size:12px; color:var(--text2);">Comment saisir ?</label>
+          <select id="inp-voiture-mode">
+            <option value="index">Index compteur dédié</option>
+            <option value="kwh">kWh directement</option>
+          </select>
+        </div>
+        <div class="field" id="voiture-label-field">
+          <label id="voiture-input-label">Index compteur voiture</label>
+          <input type="number" id="inp-voiture" placeholder="0" step="0.1">
+        </div>
+      </div>
+    </div>
+    <div class="alert alert-info" style="margin: 8px 0 0;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <span>La consommation voiture sera déduite du Bas pour isoler la part «&nbsp;logement&nbsp;».</span>
+    </div>
+  </div>
+
+  <!-- Note -->
+  <div class="form-section">
+    <div class="section-header">
+      <div class="section-dot general"></div>
+      Note / commentaire (optionnel)
+    </div>
+    <div class="field-group">
+      <div class="field">
+        <textarea id="inp-note" rows="2" style="width:100%;border:none;background:transparent;font-size:14px;color:var(--text);resize:none;" placeholder="Ex : travaux, changement tarif..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn-primary" onclick="saveReleve()">💾 Enregistrer ce relevé</button>
+  <div style="height:16px;"></div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     ÉCRAN 3 : RÉSULTATS / HISTORIQUE
+═══════════════════════════════════════ -->
+<div id="screen-historique" class="screen">
+  <div class="top-header">
+    <h1>Historique</h1>
+    <p>Tous vos relevés mensuels</p>
+  </div>
+  <div id="hist-empty" class="empty">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+    <p>Aucun historique</p>
+    <small>Vos relevés enregistrés apparaîtront ici</small>
+  </div>
+  <div id="hist-list"></div>
+  <div style="height:16px;"></div>
+  <button class="btn-primary" id="btn-export-csv" onclick="exportCSV()" style="display:none;">📥 Exporter en CSV</button>
+</div>
+
+<!-- ═══════════════════════════════════════
+     ÉCRAN 4 : PARAMÈTRES
+═══════════════════════════════════════ -->
+<div id="screen-params" class="screen">
+  <div class="top-header">
+    <h1>Paramètres</h1>
+    <p>Tarifs et règles de répartition</p>
+  </div>
+
+  <!-- Tarifs -->
+  <div class="settings-section">
+    <div class="settings-title">Tarifs EDF (€/kWh)</div>
+    <div class="field-group">
+      <div class="field">
+        <label>Prix HP (Heures Pleines)</label>
+        <input type="number" id="p-hp" step="0.0001" style="width:110px;text-align:right;">
+      </div>
+      <div class="field">
+        <label>Prix HC (Heures Creuses)</label>
+        <input type="number" id="p-hc" step="0.0001" style="width:110px;text-align:right;">
+      </div>
+    </div>
+  </div>
+
+  <div class="settings-section">
+    <div class="settings-title">Abonnement mensuel (€ TTC)</div>
+    <div class="field-group">
+      <div class="field">
+        <label>Abonnement mensuel total</label>
+        <input type="number" id="p-abo" step="0.01" style="width:110px;text-align:right;">
+      </div>
+    </div>
+    <div class="alert alert-info" style="margin-top:8px;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <span>Saisissez l'abonnement total de votre facture EDF (≈ 14 à 25 €/mois selon puissance souscrite). Taxes déjà incluses si vous utilisez la facture réelle.</span>
+    </div>
+  </div>
+
+  <div class="settings-section">
+    <div class="settings-title">Taxes et contributions (€/mois)</div>
+    <div class="field-group">
+      <div class="field">
+        <label>CTA (contribution tarifaire)</label>
+        <input type="number" id="p-cta" step="0.01" style="width:110px;text-align:right;">
+      </div>
+      <div class="field">
+        <label>Autres taxes mensuelles fixes</label>
+        <input type="number" id="p-taxes" step="0.01" style="width:110px;text-align:right;">
+      </div>
+    </div>
+    <div class="alert alert-info" style="margin-top:8px;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <span>Retrouvez ces montants sur votre facture EDF. La CSPE et la TVA sur kWh sont déjà incluses dans les prix HP/HC si vous utilisez le tarif TTC.</span>
+    </div>
+  </div>
+
+  <!-- Répartition -->
+  <div class="settings-section">
+    <div class="settings-title">Règle de répartition des frais fixes</div>
+    <div class="field-group">
+      <div class="field">
+        <label>Abonnement</label>
+        <select id="p-abo-mode" style="width:160px;">
+          <option value="50_50">50 % / 50 %</option>
+          <option value="prop">Proportionnel kWh</option>
+          <option value="haut">100 % Haut</option>
+          <option value="bas">100 % Bas</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Taxes fixes</label>
+        <select id="p-taxes-mode" style="width:160px;">
+          <option value="50_50">50 % / 50 %</option>
+          <option value="prop">Proportionnel kWh</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="settings-section">
+    <div class="settings-title">Informations</div>
+    <div class="card" style="margin:0;">
+      <div style="font-size:13px; color:var(--text2); line-height:1.7;">
+        <p><strong>Comment ça marche ?</strong></p>
+        <p style="margin-top:8px;">1. Chaque mois, saisissez les index des 3 compteurs.</p>
+        <p>2. L'appli calcule les consommations en kWh.</p>
+        <p>3. Le coût est réparti selon vos règles ici.</p>
+        <p style="margin-top:8px;"><strong>Formule de calcul :</strong></p>
+        <p>Part Haut = kWh Haut × (coût total / kWh total)</p>
+        <p>+ quote-part abonnement + quote-part taxes</p>
+        <p style="margin-top:8px; color:var(--text3); font-size:12px;">
+          Version 1.1 — ElectriSplit by Claude
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Historique des tarifs -->
+  <div class="settings-section">
+    <div class="settings-title">📸 Tarifs photographiés par relevé</div>
+    <div class="alert alert-ok" style="margin-bottom:8px;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="20 6 9 17 4 12"/></svg>
+      <span>Chaque relevé conserve une copie des tarifs en vigueur. Modifier les tarifs ici ne touche jamais aux calculs passés.</span>
+    </div>
+    <div id="tarif-history-list" class="field-group"></div>
+  </div>
+
+  <button class="btn-primary" onclick="saveParams()">✅ Enregistrer les paramètres</button>
+  <div id="params-saved" class="alert alert-ok" style="margin:10px 16px 0; display:none;">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="20 6 9 17 4 12"/></svg>
+    <span>Paramètres enregistrés !</span>
+  </div>
+  <div style="height:16px;"></div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     NAVIGATION
+═══════════════════════════════════════ -->
+<nav class="nav">
+  <button class="nav-btn active" id="nav-dashboard" onclick="showScreen('dashboard')">
+    <span class="nav-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+    </span>
+    Tableau de bord
+  </button>
+  <button class="nav-btn" id="nav-releve" onclick="showScreen('releve')">
+    <span class="nav-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+    </span>
+    Relevé
+  </button>
+  <button class="nav-btn" id="nav-historique" onclick="showScreen('historique')">
+    <span class="nav-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2a10 10 0 110 20A10 10 0 0112 2zM12 6v6l4 2"/></svg>
+    </span>
+    Historique
+  </button>
+  <button class="nav-btn" id="nav-params" onclick="showScreen('params')">
+    <span class="nav-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+    </span>
+    Paramètres
+  </button>
+</nav>
+
+<script>
+// ══════════════════════════════════
+//  ÉTAT ET DONNÉES
+// ══════════════════════════════════
+let releves = JSON.parse(localStorage.getItem('electrisplit_releves') || '[]');
+let params = JSON.parse(localStorage.getItem('electrisplit_params') || 'null') || {
+  hp: 0.2516, hc: 0.1840,
+  abo: 14.52, cta: 2.17, taxes: 0,
+  abo_mode: '50_50', taxes_mode: '50_50'
+};
+
+let histChart = null;
+
+// ══════════════════════════════════
+//  NAVIGATION
+// ══════════════════════════════════
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+  if (name === 'dashboard') renderDashboard();
+  if (name === 'historique') renderHistorique();
+  if (name === 'params') loadParams();
+  window.scrollTo(0, 0);
+}
+
+// ══════════════════════════════════
+//  FORMULAIRE RELEVÉ
+// ══════════════════════════════════
+function toggleVoiture() {
+  const on = document.getElementById('toggle-voiture').checked;
+  document.getElementById('voiture-fields').style.display = on ? 'block' : 'none';
+}
+
+document.getElementById('inp-voiture-mode').addEventListener('change', function() {
+  const lbl = document.getElementById('voiture-input-label');
+  lbl.textContent = this.value === 'index' ? 'Index compteur voiture' : 'kWh rechargés ce mois';
+});
+
+// Init date today
+document.getElementById('inp-date').valueAsDate = new Date();
+
+function validateNum(id) {
+  const v = parseFloat(document.getElementById(id).value);
+  return isNaN(v) ? null : v;
+}
+
+function saveReleve() {
+  const date = document.getElementById('inp-date').value;
+  if (!date) return alert('Veuillez saisir une date.');
+
+  const genHp = validateNum('inp-gen-hp');
+  const genHc = validateNum('inp-gen-hc');
+  const hautHp = validateNum('inp-haut-hp');
+  const hautHc = validateNum('inp-haut-hc');
+  const basHp = validateNum('inp-bas-hp');
+  const basHc = validateNum('inp-bas-hc');
+
+  if ([genHp, genHc, hautHp, hautHc, basHp, basHc].some(v => v === null)) {
+    alert('Veuillez remplir tous les index des 3 compteurs (HP et HC).');
+    return;
+  }
+
+  const voitureOn = document.getElementById('toggle-voiture').checked;
+  const voitureMode = document.getElementById('inp-voiture-mode').value;
+  const voitureVal = voitureOn ? validateNum('inp-voiture') : null;
+  const note = document.getElementById('inp-note').value;
+
+  const releve = {
+    id: Date.now(),
+    date,
+    gen: { hp: genHp, hc: genHc },
+    haut: { hp: hautHp, hc: hautHc },
+    bas: { hp: basHp, hc: basHc },
+    voiture: voitureOn && voitureVal !== null ? { mode: voitureMode, val: voitureVal } : null,
+    note,
+    tarifs: { ...params }  // 📸 Photo des tarifs au moment du relevé
+  };
+
+  releves.push(releve);
+  releves.sort((a, b) => a.date.localeCompare(b.date));
+  localStorage.setItem('electrisplit_releves', JSON.stringify(releves));
+
+  // Reset form
+  ['inp-gen-hp','inp-gen-hc','inp-haut-hp','inp-haut-hc','inp-bas-hp','inp-bas-hc','inp-voiture'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('inp-note').value = '';
+  document.getElementById('toggle-voiture').checked = false;
+  toggleVoiture();
+  document.getElementById('inp-date').valueAsDate = new Date();
+
+  alert('✅ Relevé enregistré !');
+  showScreen('dashboard');
+}
+
+// ══════════════════════════════════
+//  CALCULS
+// ══════════════════════════════════
+function calcPeriode(curr, prev) {
+  // consommations kWh
+  const genHp  = curr.gen.hp  - prev.gen.hp;
+  const genHc  = curr.gen.hc  - prev.gen.hc;
+  const hautHp = curr.haut.hp - prev.haut.hp;
+  const hautHc = curr.haut.hc - prev.haut.hc;
+  const basHp  = curr.bas.hp  - prev.bas.hp;
+  const basHc  = curr.bas.hc  - prev.bas.hc;
+
+  const genTotal  = genHp + genHc;
+  const hautTotal = hautHp + hautHc;
+  const basTotal  = basHp + basHc;
+
+  // Voiture
+  let voitureKwh = 0;
+  if (curr.voiture) {
+    if (curr.voiture.mode === 'kwh') {
+      voitureKwh = curr.voiture.val;
+    } else {
+      // index: difference avec index précédent si dispo, sinon valeur brute
+      const prevVoiture = prev.voiture ? prev.voiture.val : (curr.voiture.val);
+      voitureKwh = curr.voiture.mode === 'index' ? Math.max(0, curr.voiture.val - (prev.voiture ? prev.voiture.val : 0)) : curr.voiture.val;
+      if (!prev.voiture) voitureKwh = 0; // première fois en mode index: 0
+    }
+  }
+
+  const basLogement = Math.max(0, basTotal - voitureKwh);
+  const ecart = genTotal - (hautTotal + basTotal);
+
+  // Coûts kWh — utilise les tarifs du relevé (ou tarifs actuels si ancien relevé sans snapshot)
+  const p = curr.tarifs || params;
+  const coutGenKwh   = genHp * p.hp + genHc * p.hc;
+  const coutHautKwh  = hautHp * p.hp + hautHc * p.hc;
+  const coutBasKwh   = basHp * p.hp + basHc * p.hc;
+  const coutVoiture  = voitureKwh > 0 ? voitureKwh * p.hc : 0; // voiture = HC généralement
+  const coutBasLogement = coutBasKwh - coutVoiture;
+
+  // Frais fixes totaux
+  const fraisFixes = p.abo + p.cta + p.taxes;
+  const totalGeneral = coutGenKwh + fraisFixes;
+
+  // Répartition frais fixes
+  function repartir(mode, kwhHaut, kwhBas, montant) {
+    if (mode === '50_50') return { haut: montant / 2, bas: montant / 2 };
+    if (mode === 'prop') {
+      const tot = kwhHaut + kwhBas;
+      if (tot === 0) return { haut: montant / 2, bas: montant / 2 };
+      return { haut: montant * kwhHaut / tot, bas: montant * kwhBas / tot };
+    }
+    if (mode === 'haut') return { haut: montant, bas: 0 };
+    if (mode === 'bas')  return { haut: 0, bas: montant };
+    return { haut: montant / 2, bas: montant / 2 };
+  }
+
+  const aboR   = repartir(p.abo_mode,   hautTotal, basTotal, p.abo);
+  const taxesR = repartir(p.taxes_mode, hautTotal, basTotal, p.cta + p.taxes);
+
+  const totalHaut = coutHautKwh + aboR.haut + taxesR.haut;
+  const totalBas  = coutBasKwh  + aboR.bas  + taxesR.bas;
+
+  return {
+    date: curr.date, prev_date: prev.date,
+    genHp, genHc, genTotal,
+    hautHp, hautHc, hautTotal,
+    basHp, basHc, basTotal,
+    voitureKwh, basLogement,
+    ecart,
+    coutHautKwh, coutBasKwh, coutVoiture, coutBasLogement,
+    aboHaut: aboR.haut, aboBas: aboR.bas,
+    taxesHaut: taxesR.haut, taxesBas: taxesR.bas,
+    totalHaut, totalBas,
+    totalGeneral,
+    pctHaut: genTotal > 0 ? (hautTotal / genTotal * 100) : 0,
+    pctBas:  genTotal > 0 ? (basTotal  / genTotal * 100) : 0,
+    pctVoiture: basTotal > 0 ? (voitureKwh / basTotal * 100) : 0,
+    p, curr, prev
+  };
+}
+
+function getLastPeriode() {
+  if (releves.length < 2) return null;
+  return calcPeriode(releves[releves.length - 1], releves[releves.length - 2]);
+}
+
+// ══════════════════════════════════
+//  DASHBOARD
+// ══════════════════════════════════
+function renderDashboard() {
+  const r = getLastPeriode();
+  const empty = document.getElementById('dash-empty');
+  const content = document.getElementById('dash-content');
+
+  if (!r) {
+    empty.style.display = 'block';
+    content.style.display = 'none';
+    return;
+  }
+  empty.style.display = 'none';
+  content.style.display = 'block';
+
+  // Period
+  const df = d => new Date(d).toLocaleDateString('fr-FR', {day:'2-digit', month:'long', year:'numeric'});
+  document.getElementById('dash-period').textContent = `${df(r.prev_date)} → ${df(r.date)}`;
+
+  // KPIs
+  document.getElementById('kpi-total-kwh').textContent = r.genTotal.toFixed(0) + ' kWh';
+  document.getElementById('kpi-total-eur').textContent = r.totalGeneral.toFixed(2) + ' €';
+  document.getElementById('kpi-haut-eur').textContent = r.totalHaut.toFixed(2) + ' €';
+  document.getElementById('kpi-haut-kwh').textContent = r.hautTotal.toFixed(0) + ' kWh';
+  document.getElementById('kpi-bas-eur').textContent = r.totalBas.toFixed(2) + ' €';
+  document.getElementById('kpi-bas-kwh').textContent = r.basTotal.toFixed(0) + ' kWh';
+
+  // Voiture
+  const voitureRow = document.getElementById('kpi-voiture-row');
+  const voitureBar = document.getElementById('progress-voiture-wrap');
+  if (r.voitureKwh > 0) {
+    voitureRow.style.display = 'grid';
+    voitureBar.style.display = 'block';
+    document.getElementById('kpi-voiture-kwh').textContent = r.voitureKwh.toFixed(0) + ' kWh';
+    document.getElementById('kpi-voiture-eur').textContent = '≈ ' + r.coutVoiture.toFixed(2) + ' €';
+    document.getElementById('kpi-bas-only-kwh').textContent = r.basLogement.toFixed(0) + ' kWh';
+    document.getElementById('kpi-bas-only-eur').textContent = '≈ ' + r.coutBasLogement.toFixed(2) + ' €';
+    document.getElementById('prog-voiture-pct').textContent = r.pctVoiture.toFixed(1) + '%';
+    document.getElementById('prog-voiture-bar').style.width = r.pctVoiture + '%';
+  } else {
+    voitureRow.style.display = 'none';
+    voitureBar.style.display = 'none';
+  }
+
+  // Progress bars
+  document.getElementById('prog-haut-pct').textContent = r.pctHaut.toFixed(1) + '%';
+  document.getElementById('prog-bas-pct').textContent = r.pctBas.toFixed(1) + '%';
+  document.getElementById('prog-haut-bar').style.width = r.pctHaut + '%';
+  document.getElementById('prog-bas-bar').style.width = r.pctBas + '%';
+
+  // Écart
+  const ecartEl = document.getElementById('ecart-content');
+  const ecartAbs = Math.abs(r.ecart).toFixed(1);
+  if (Math.abs(r.ecart) <= 2) {
+    ecartEl.innerHTML = `<div class="alert alert-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="20 6 9 17 4 12"/></svg><span>Compteurs cohérents — écart de seulement <strong>${ecartAbs} kWh</strong>. C'est excellent !</span></div>`;
+  } else if (Math.abs(r.ecart) <= 10) {
+    ecartEl.innerHTML = `<div class="alert alert-warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>Écart de <strong>${ecartAbs} kWh</strong> entre le général et la somme des sous-compteurs. Cela peut être dû aux parties communes ou à une légère imprécision.</span></div>`;
+  } else {
+    ecartEl.innerHTML = `<div class="alert alert-danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><span>Écart important de <strong>${ecartAbs} kWh</strong> ! Vérifiez vos relevés, il y a peut-être une erreur de saisie.</span></div>`;
+  }
+
+  // Détail index
+  const table = document.getElementById('last-index-table');
+  const rel = releves[releves.length - 1];
+  table.innerHTML = `
+    <div class="hist-row"><span>Général HP</span><span>${rel.gen.hp.toLocaleString('fr-FR')} kWh</span></div>
+    <div class="hist-row"><span>Général HC</span><span>${rel.gen.hc.toLocaleString('fr-FR')} kWh</span></div>
+    <div class="hist-row"><span class="badge-haut">Haut HP</span><span class="badge-haut">${rel.haut.hp.toLocaleString('fr-FR')} kWh</span></div>
+    <div class="hist-row"><span class="badge-haut">Haut HC</span><span class="badge-haut">${rel.haut.hc.toLocaleString('fr-FR')} kWh</span></div>
+    <div class="hist-row"><span class="badge-bas">Bas HP</span><span class="badge-bas">${rel.bas.hp.toLocaleString('fr-FR')} kWh</span></div>
+    <div class="hist-row"><span class="badge-bas">Bas HC</span><span class="badge-bas">${rel.bas.hc.toLocaleString('fr-FR')} kWh</span></div>
+    ${rel.voiture ? `<div class="hist-row"><span class="badge-voiture">Voiture</span><span class="badge-voiture">${rel.voiture.val} (${rel.voiture.mode === 'kwh' ? 'kWh' : 'index'})</span></div>` : ''}
+  `;
+  if (rel.note) {
+    table.innerHTML += `<div class="divider"></div><div style="font-size:13px;color:var(--text2);padding:8px 0;">📝 ${rel.note}</div>`;
+  }
+
+  // Graphique
+  renderChart();
+}
+
+function renderChart() {
+  if (releves.length < 2) {
+    document.getElementById('chart-card').style.display = 'none';
+    return;
+  }
+  document.getElementById('chart-card').style.display = 'block';
+
+  const periodes = [];
+  for (let i = 1; i < releves.length; i++) {
+    periodes.push(calcPeriode(releves[i], releves[i-1]));
+  }
+
+  const labels = periodes.map(p => {
+    const d = new Date(p.date);
+    return d.toLocaleDateString('fr-FR', { month: 'short', year: '2-digit' });
+  });
+
+  const ctx = document.getElementById('histChart').getContext('2d');
+  if (histChart) histChart.destroy();
+  histChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Haut (€)', data: periodes.map(p => +p.totalHaut.toFixed(2)), backgroundColor: '#0ea5e9cc' },
+        { label: 'Bas (€)',  data: periodes.map(p => +p.totalBas.toFixed(2)),  backgroundColor: '#f97316cc' }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 12 } } } },
+      scales: {
+        x: { stacked: true, ticks: { font: { size: 11 } } },
+        y: { stacked: true, ticks: { font: { size: 11 }, callback: v => v + '€' } }
+      }
+    }
+  });
+}
+
+// ══════════════════════════════════
+//  HISTORIQUE
+// ══════════════════════════════════
+function renderHistorique() {
+  const list = document.getElementById('hist-list');
+  const empty = document.getElementById('hist-empty');
+  const btnExport = document.getElementById('btn-export-csv');
+
+  if (releves.length < 2) {
+    empty.style.display = 'block';
+    btnExport.style.display = 'none';
+    list.innerHTML = '';
+    return;
+  }
+
+  empty.style.display = 'none';
+  btnExport.style.display = 'block';
+  list.innerHTML = '';
+
+  const df = d => new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
+
+  for (let i = releves.length - 1; i >= 1; i--) {
+    const r = calcPeriode(releves[i], releves[i-1]);
+    const item = document.createElement('div');
+    item.className = 'hist-item';
+
+    const ecartSign = r.ecart >= 0 ? '+' : '';
+    const voitureHTML = r.voitureKwh > 0 ? `
+      <div class="hist-row"><span>🚗 Voiture électrique</span><span class="badge-voiture">${r.voitureKwh.toFixed(0)} kWh / ${r.coutVoiture.toFixed(2)} €</span></div>
+      <div class="hist-row"><span>🏠 Bas (logement seul)</span><span style="color:var(--eco);">${r.basLogement.toFixed(0)} kWh</span></div>
+    ` : '';
+
+    item.innerHTML = `
+      <div class="hist-header" onclick="this.nextElementSibling.classList.toggle('open')">
+        <div>
+          <div class="hist-date">${df(r.date)}</div>
+          <div style="font-size:12px;color:var(--text3);">depuis ${df(r.prev_date)}</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="hist-total">${r.totalGeneral.toFixed(2)} €</div>
+          <div style="font-size:12px;color:var(--text3);">${r.genTotal.toFixed(0)} kWh</div>
+        </div>
+      </div>
+      <div class="hist-body">
+        <div class="divider" style="margin-bottom:8px;"></div>
+        <div style="font-weight:600;font-size:13px;margin-bottom:6px;">Consommations</div>
+        <div class="hist-row"><span class="badge-haut">Haut</span><span class="badge-haut">${r.hautTotal.toFixed(0)} kWh (HP: ${r.hautHp.toFixed(0)} / HC: ${r.hautHc.toFixed(0)})</span></div>
+        <div class="hist-row"><span class="badge-bas">Bas</span><span class="badge-bas">${r.basTotal.toFixed(0)} kWh (HP: ${r.basHp.toFixed(0)} / HC: ${r.basHc.toFixed(0)})</span></div>
+        ${voitureHTML}
+        <div class="hist-row"><span>Général</span><span>${r.genTotal.toFixed(0)} kWh</span></div>
+        <div class="hist-row"><span>Écart</span><span style="color:${Math.abs(r.ecart)>10?'var(--danger)':Math.abs(r.ecart)>2?'var(--warn)':'var(--eco)'};">${ecartSign}${r.ecart.toFixed(1)} kWh</span></div>
+        <div class="divider"></div>
+        <div style="font-weight:600;font-size:13px;margin-bottom:6px;margin-top:8px;">Coûts</div>
+        <div class="hist-row"><span class="badge-haut">Facture Haut</span><span class="badge-haut">${r.totalHaut.toFixed(2)} €</span></div>
+        <div class="hist-row"><span style="font-size:12px;color:var(--text3);">  dont kWh</span><span style="font-size:12px;">${r.coutHautKwh.toFixed(2)} €</span></div>
+        <div class="hist-row"><span style="font-size:12px;color:var(--text3);">  dont abonnement</span><span style="font-size:12px;">${r.aboHaut.toFixed(2)} €</span></div>
+        <div class="hist-row"><span style="font-size:12px;color:var(--text3);">  dont taxes fixes</span><span style="font-size:12px;">${r.taxesHaut.toFixed(2)} €</span></div>
+        <div class="hist-row"><span class="badge-bas">Facture Bas</span><span class="badge-bas">${r.totalBas.toFixed(2)} €</span></div>
+        <div class="hist-row"><span style="font-size:12px;color:var(--text3);">  dont kWh</span><span style="font-size:12px;">${r.coutBasKwh.toFixed(2)} €</span></div>
+        <div class="hist-row"><span style="font-size:12px;color:var(--text3);">  dont abonnement</span><span style="font-size:12px;">${r.aboBas.toFixed(2)} €</span></div>
+        <div class="hist-row"><span style="font-size:12px;color:var(--text3);">  dont taxes fixes</span><span style="font-size:12px;">${r.taxesBas.toFixed(2)} €</span></div>
+        ${r.voitureKwh > 0 ? `<div class="hist-row"><span class="badge-voiture">  dont voiture</span><span class="badge-voiture">≈ ${r.coutVoiture.toFixed(2)} €</span></div>` : ''}
+        <div class="hist-row"><span>Total facture</span><span style="font-weight:700;">${r.totalGeneral.toFixed(2)} €</span></div>
+        <div class="divider"></div>
+        <div style="font-size:12px;color:var(--text3);padding:6px 0;">
+          📋 Tarifs appliqués : HP ${(r.p.hp*100).toFixed(4)} c€/kWh · HC ${(r.p.hc*100).toFixed(4)} c€/kWh · Abo ${r.p.abo.toFixed(2)} €/mois
+          ${releves[i].tarifs ? '' : '<span style="color:var(--warn);"> (tarifs actuels — relevé ancien)</span>'}
+        </div>
+        ${releves[i].note ? `<div class="divider"></div><div style="font-size:13px;color:var(--text2);padding:6px 0;">📝 ${releves[i].note}</div>` : ''}
+        <div style="margin-top:10px;">
+          <button class="btn-danger" onclick="deleteReleve(${releves[i].id}, event)">🗑 Supprimer ce relevé</button>
+        </div>
+      </div>
+    `;
+    list.appendChild(item);
+  }
+}
+
+function deleteReleve(id, e) {
+  e.stopPropagation();
+  if (!confirm('Supprimer ce relevé ? Cette action est irréversible.')) return;
+  releves = releves.filter(r => r.id !== id);
+  localStorage.setItem('electrisplit_releves', JSON.stringify(releves));
+  renderHistorique();
+  renderDashboard();
+}
+
+// ══════════════════════════════════
+//  PARAMÈTRES
+// ══════════════════════════════════
+function loadParams() {
+  document.getElementById('p-hp').value   = params.hp;
+  document.getElementById('p-hc').value   = params.hc;
+  document.getElementById('p-abo').value  = params.abo;
+  document.getElementById('p-cta').value  = params.cta;
+  document.getElementById('p-taxes').value = params.taxes;
+  document.getElementById('p-abo-mode').value   = params.abo_mode;
+  document.getElementById('p-taxes-mode').value = params.taxes_mode;
+
+  // Afficher l'historique des tarifs photographiés
+  const list = document.getElementById('tarif-history-list');
+  const releveAvecTarifs = releves.filter(r => r.tarifs);
+  if (releveAvecTarifs.length === 0) {
+    list.innerHTML = `<div style="padding:12px 16px;font-size:13px;color:var(--text3);">Aucun relevé enregistré pour l'instant.</div>`;
+    return;
+  }
+  // Dédoublonner : n'afficher que les relevés où le tarif a changé
+  const df = d => new Date(d).toLocaleDateString('fr-FR', { day:'2-digit', month:'short', year:'numeric' });
+  let html = '';
+  let lastKey = '';
+  releveAvecTarifs.slice().reverse().forEach(r => {
+    const key = `${r.tarifs.hp}_${r.tarifs.hc}_${r.tarifs.abo}`;
+    const isNew = key !== lastKey;
+    lastKey = key;
+    html += `<div class="field" style="flex-direction:column;align-items:flex-start;gap:3px;${isNew?'':'opacity:.5'}">
+      <div style="display:flex;justify-content:space-between;width:100%;">
+        <span style="font-size:13px;font-weight:600;color:var(--text);">${df(r.date)}</span>
+        ${isNew ? '<span style="font-size:11px;background:#d1fae5;color:#065f46;padding:2px 8px;border-radius:8px;font-weight:600;">nouveau tarif</span>' : ''}
+      </div>
+      <span style="font-size:12px;color:var(--text3);">HP ${(r.tarifs.hp*100).toFixed(4)} c€ · HC ${(r.tarifs.hc*100).toFixed(4)} c€ · Abo ${r.tarifs.abo.toFixed(2)} €/mois</span>
+    </div>`;
+  });
+  list.innerHTML = html;
+}
+
+function saveParams() {
+  params = {
+    hp:   parseFloat(document.getElementById('p-hp').value)   || 0.2516,
+    hc:   parseFloat(document.getElementById('p-hc').value)   || 0.1840,
+    abo:  parseFloat(document.getElementById('p-abo').value)  || 14.52,
+    cta:  parseFloat(document.getElementById('p-cta').value)  || 2.17,
+    taxes: parseFloat(document.getElementById('p-taxes').value) || 0,
+    abo_mode:   document.getElementById('p-abo-mode').value,
+    taxes_mode: document.getElementById('p-taxes-mode').value
+  };
+  localStorage.setItem('electrisplit_params', JSON.stringify(params));
+  const saved = document.getElementById('params-saved');
+  saved.style.display = 'flex';
+  setTimeout(() => saved.style.display = 'none', 3000);
+}
+
+// ══════════════════════════════════
+//  EXPORT CSV
+// ══════════════════════════════════
+function exportCSV() {
+  if (releves.length < 2) return;
+
+  const lines = [
+    ['Date', 'Période depuis', 'Général HP', 'Général HC', 'Général Total',
+     'Haut HP', 'Haut HC', 'Haut Total', 'Bas HP', 'Bas HC', 'Bas Total',
+     'Voiture kWh', 'Bas logement kWh', 'Écart kWh',
+     'Coût Haut (€)', 'Coût Bas (€)', 'Coût Total (€)'].join(';')
+  ];
+
+  for (let i = 1; i < releves.length; i++) {
+    const r = calcPeriode(releves[i], releves[i-1]);
+    lines.push([
+      r.date, r.prev_date,
+      r.genHp.toFixed(0), r.genHc.toFixed(0), r.genTotal.toFixed(0),
+      r.hautHp.toFixed(0), r.hautHc.toFixed(0), r.hautTotal.toFixed(0),
+      r.basHp.toFixed(0), r.basHc.toFixed(0), r.basTotal.toFixed(0),
+      r.voitureKwh.toFixed(0), r.basLogement.toFixed(0), r.ecart.toFixed(1),
+      r.totalHaut.toFixed(2), r.totalBas.toFixed(2), r.totalGeneral.toFixed(2)
+    ].join(';'));
+  }
+
+  const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'ElectriSplit_export.csv';
+  a.click(); URL.revokeObjectURL(url);
+}
+
+// ══════════════════════════════════
+//  INIT
+// ══════════════════════════════════
+loadParams();
+renderDashboard();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
